@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+   http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.14.xsd">
+
+    <changeSet id="20250721 21:00" author="enock">
+        <sql>
+            CREATE SCHEMA IF NOT EXISTS storage;
+        </sql>
+    </changeSet>
+
+    <changeSet author="enock" id="20251027 10:20">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="file_metadata" schemaName="storage"/>
+            </not>
+        </preConditions>
+        <createTable schemaName="storage" tableName="file_metadata">
+            <column autoIncrement="true" name="id" type="BIGSERIAL">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="file_metadata_pkey"/>
+            </column>
+            <column name="creation_date" type="TIMESTAMP WITHOUT TIME ZONE"/>
+            <column name="deleted" type="BOOLEAN"/>
+            <column name="modified_date" type="TIMESTAMP WITHOUT TIME ZONE"/>
+            <column name="public_id" type="UUID"/>
+            <column name="created_by_user_id" type="BIGINT"/>
+            <column name="last_modified_by_user_id" type="BIGINT"/>
+            <column name="reference_id" type="VARCHAR(255)"/>
+            <column name="original_file_name" type="VARCHAR(255)"/>
+            <column name="generated_file_name" type="VARCHAR(255)"/>
+            <column name="content_type" type="VARCHAR(255)"/>
+            <column name="file_size" type="BIGINT"/>
+
+        </createTable>
+        <addForeignKeyConstraint baseColumnNames="created_by_user_id" baseTableName="file_metadata"
+                                 baseTableSchemaName="storage"
+                                 constraintName="fk_created_by_user_id_table_file_metadata" deferrable="false"
+                                 initiallyDeferred="false" onDelete="NO ACTION" onUpdate="NO ACTION"
+                                 referencedColumnNames="id" referencedTableName="users"
+                                 referencedTableSchemaName="public"/>
+        <addForeignKeyConstraint baseColumnNames="last_modified_by_user_id" baseTableName="file_metadata"
+                                 baseTableSchemaName="storage"
+                                 constraintName="fk_last_modified_by_user_id_table_file_metadata" deferrable="false"
+                                 initiallyDeferred="false" onDelete="NO ACTION" onUpdate="NO ACTION"
+                                 referencedColumnNames="id" referencedTableName="users"
+                                 referencedTableSchemaName="public"/>
+    </changeSet>
+</databaseChangeLog>

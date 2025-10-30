@@ -1,0 +1,66 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: file-service
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  datasource:
+    url: jdbc:postgresql://mydb:5432/market
+    username: postgres
+    password: 19pool90
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: none
+
+  liquibase:
+    change-log: 'classpath:/db/changelog/liquibase.change-log.xml'
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        concurrency: 3
+        max-concurrency: 10
+
+  logging:
+    level:
+      root: INFO
+      com.example.demo_resource_server: DEBUG
+      org.springframework.jdbc: DEBUG
+      org.springframework.security: trace
+
+openapi:
+  service:
+    title: file-service doc
+    version: 1.0.0
+    url: http://127.0.0.1:8080
+
+springdoc:
+  api-docs:
+    path: /file-service/v3/api-docs
+  swagger-ui:
+    path: /file-service/swagger-ui.html
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://discovery-service:8761/eureka/
+  instance:
+    hostname: file-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: prometheus
