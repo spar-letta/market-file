@@ -15,7 +15,7 @@ public class DocumentRuleRestControllerTests extends FileServiceApplicationTests
 
     @Test
     public void testUploadFileWorks() throws IOException {
-        File imageFile2 = new ClassPathResource("documents/laptop.jpg", this.getClass().getClassLoader()).getFile();
+        File imageFile2 = new ClassPathResource("documents/image_3.png", this.getClass().getClassLoader()).getFile();
         String referenceId = UUID.randomUUID().toString();
 
         given()
@@ -26,7 +26,7 @@ public class DocumentRuleRestControllerTests extends FileServiceApplicationTests
                 .then()
                 .statusCode(200);
 
-        imageFile2 = new ClassPathResource("documents/clipOne.mp4", this.getClass().getClassLoader()).getFile();
+        imageFile2 = new ClassPathResource("documents/image_id.jpeg", this.getClass().getClassLoader()).getFile();
         given()
                 .auth().oauth2(accessToken)
                 .queryParam("referenceId", referenceId)

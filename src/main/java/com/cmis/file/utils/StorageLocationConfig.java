@@ -9,7 +9,7 @@ import java.io.File;
 @Configuration
 public class StorageLocationConfig {
 
-    public static final String APP_NAME = "cmis-files";
+    public static final String APP_NAME = "market-files";
 
     /**
      * The root directory to which all uploads for the application are uploaded.

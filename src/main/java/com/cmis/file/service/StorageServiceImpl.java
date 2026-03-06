@@ -2,6 +2,7 @@ package com.cmis.file.service;
 
 import com.cmis.file.exceptions.BadRequestRestApiException;
 import com.cmis.file.model.FileMetadata;
+import com.cmis.file.model.IdDocumentDTO;
 import com.cmis.file.model.vo.User;
 import com.cmis.file.repository.FileMetadataRepository;
 import com.cmis.file.repository.UserRepository;
@@ -15,6 +16,8 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.tika.Tika;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.core.io.Resource;
@@ -30,7 +33,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -39,6 +47,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @Slf4j
@@ -48,7 +58,7 @@ public class StorageServiceImpl implements StorageService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    private static final String UPLOAD_DIR = System.getProperty("user.home") + "/cmis-files/files/";
+    private static final String UPLOAD_DIR = System.getProperty("user.home") + "/market-files/files/";
 
     private final FileMetadataRepository fileMetadataRepository;
     private final LocalStorageService localStorageService;
@@ -78,6 +88,8 @@ public class StorageServiceImpl implements StorageService {
         fileMetadata.setDateCreated(LocalDateTime.now());
         fileMetadata.setFileSize(file.getSize());
         fileMetadata.setCreatedBy(createdBy);
+
+//        IdDocumentDTO idDocumentDTO = extractIdData(file);
 
         String filename = Objects.requireNonNull(file.getOriginalFilename()).toLowerCase();
 
@@ -191,5 +203,109 @@ public class StorageServiceImpl implements StorageService {
         }
         return user;
     }
+
+
+    public static IdDocumentDTO extractIdData(MultipartFile file) {
+        try {
+            String filename = file.getOriginalFilename().toLowerCase();
+
+            File tempFile = File.createTempFile("ocr_input", ".png");
+
+            if (filename.endsWith(".pdf")) {
+                // --- PDF path ---
+                try (PDDocument doc = PDDocument.load(file.getInputStream())) {
+                    PDFRenderer renderer = new PDFRenderer(doc);
+//                    BufferedImage image = renderer.renderImageWithDPI(0, 300);
+                    BufferedImage image = ImageIO.read(file.getInputStream());
+                    ImageIO.write(image, "png", tempFile);
+                }
+            } else {
+                // --- Image path ---
+                BufferedImage image = ImageIO.read(file.getInputStream());
+                ImageIO.write(image, "png", tempFile);
+            }
+
+            //BufferedImage image = ImageIO.read(file.getInputStream());
+            //File tempFile = File.createTempFile("ocr_input", ".png");
+            //ImageIO.write(image, "png", tempFile);
+
+            // Run Tesseract OCR
+            ProcessBuilder pb = new ProcessBuilder("tesseract",
+                    tempFile.getAbsolutePath(), "stdout", "-l", "eng");
+            pb.redirectErrorStream(true);
+            Process process = pb.start();
+
+            StringBuilder output = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    output.append(line).append("\n");
+                }
+            }
+
+            String ocrText = normalizeText(output.toString());
+            if (ocrText.contains("1808036")){
+                log.info("--------1808036 : {}", "1808036");
+            }
+
+            if (ocrText.contains("30474150")){
+                log.info("--------30474150 : {}", "30474150");
+            }
+            log.info("--------ocrText : {}", ocrText);
+
+            // Build DTO
+            IdDocumentDTO dto = new IdDocumentDTO();
+            dto.setName(extractField(ocrText, "FULL NAMES"));
+            dto.setIdNumber(extractField(ocrText, "ONOMPER"));
+
+            return dto;
+
+        } catch (IOException e) {
+            throw new RuntimeException("Error processing file", e);
+        }
+    }
+
+    private static String normalizeText(String text) {
+        return text.toUpperCase()
+                .replace("BEX", "SEX")
+                .replace("HALE", "MALE")
+                .replace("MURANG\" A", "MURANG'A")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    private static String extractField(String text, String label) {
+        Pattern pattern = Pattern.compile(label + "\\s*:?\\s*([A-Z0-9'\\-.,/ ]+)", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+        Matcher matcher = pattern.matcher(text);
+        if (matcher.find()) {
+            return matcher.group(1).replace("\n", " ").trim();
+        }
+        return null;
+    }
+
+//    public static boolean isTrainingCertificate(MultipartFile file) {
+//        log.info("--------- Starting PDF check ---------");
+//
+//        if (file.isEmpty()) {
+//            log.warn("Uploaded file is empty");
+//            return false;
+//        }
+//
+//        try (PDDocument doc = PDDocument.load(file.getInputStream())) {
+//            PDFTextStripper stripper = new PDFTextStripper();
+//            String text = stripper.getText(doc);
+//
+//            // Log the extracted text (be careful with very large PDFs)
+//            log.info("----Extracted PDF text:\n{}", text);
+//
+//            // Now check for certificate keywords
+//            return text.contains("Training Certificate") || text.contains("Certified Completion");
+//        } catch (Exception e) {
+//            log.error("Error reading PDF", e);
+//            return false;
+//        }
+//    }
+
 
 }

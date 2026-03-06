@@ -55,9 +55,11 @@ springdoc:
 eureka:
   client:
     serviceUrl:
+      register-with-eureka: true
+      fetch-registry: true
       defaultZone: http://discovery-service:8761/eureka/
-  instance:
-    hostname: file-service
+    instance:
+      prefer-ip-address: true
 
 management:
   endpoints:
